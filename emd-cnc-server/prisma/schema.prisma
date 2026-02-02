@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============== User Management ==============
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      UserRole @default(ADMIN)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  commands Command[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VIEWER
+}
+
+// ============== Device Management ==============
+
+model Device {
+  id               String       @id @default(uuid())
+  deviceId         String       @unique // Android ID
+  name             String?
+  model            String?
+  manufacturer     String?
+  osVersion        String?
+  sdkVersion       Int?
+  serialNumber     String?
+  status           DeviceStatus @default(PENDING)
+  isDeviceOwner    Boolean      @default(false)
+  lastSeenAt       DateTime?
+  enrolledAt       DateTime?
+  fcmToken         String?
+  currentPolicyId  String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  // Relations
+  group       DeviceGroup? @relation(fields: [groupId], references: [id])
+  groupId     String?
+  telemetry   Telemetry[]
+  commands    Command[]
+  policy      Policy?      @relation(fields: [currentPolicyId], references: [id])
+  alerts      Alert[]
+
+  @@index([status])
+  @@index([groupId])
+  @@map("devices")
+}
+
+enum DeviceStatus {
+  PENDING
+  ACTIVE
+  OFFLINE
+  SUSPENDED
+  DECOMMISSIONED
+}
+
+model DeviceGroup {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  devices  Device[]
+  policies Policy[]
+
+  @@map("device_groups")
+}
+
+// ============== Command Management ==============
+
+model Command {
+  id             String        @id @default(uuid())
+  type           CommandType
+  payload        Json?
+  status         CommandStatus @default(PENDING)
+  priority       Int           @default(0)
+  scheduledAt    DateTime?
+  sentAt         DateTime?
+  deliveredAt    DateTime?
+  completedAt    DateTime?
+  result         Json?
+  errorMessage   String?
+  retryCount     Int           @default(0)
+  maxRetries     Int           @default(3)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relations
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  deviceId String
+  user     User?  @relation(fields: [userId], references: [id])
+  userId   String?
+
+  @@index([deviceId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("commands")
+}
+
+enum CommandType {
+  PING
+  LOCK_DEVICE
+  UNLOCK_DEVICE
+  REBOOT
+  WIPE_DEVICE
+  ENABLE_KIOSK
+  DISABLE_KIOSK
+  INSTALL_APP
+  UNINSTALL_APP
+  SET_POLICY
+  GET_METRICS
+  SET_WIFI
+  CUSTOM
+}
+
+enum CommandStatus {
+  PENDING
+  QUEUED
+  SENT
+  DELIVERED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMEOUT
+}
+
+// ============== Telemetry ==============
+
+model Telemetry {
+  id              String   @id @default(uuid())
+  cpuUsage        Float?
+  ramUsage        Float?
+  storageUsage    Float?
+  batteryLevel    Int?
+  isCharging      Boolean?
+  batteryTemp     Float?
+  networkType     String?
+  signalStrength  Int?
+  wifiEnabled     Boolean?
+  wifiSsid        String?
+  isScreenOn      Boolean?
+  appVersion      String?
+  timestamp       DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  // Relations
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  deviceId String
+
+  @@index([deviceId])
+  @@index([timestamp])
+  @@map("telemetry")
+}
+
+// ============== Policy Management ==============
+
+model Policy {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  version     Int      @default(1)
+  config      Json     // SecurityPolicy JSON
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  groups  DeviceGroup[]
+  devices Device[]
+
+  @@map("policies")
+}
+
+// ============== File Management ==============
+
+model File {
+  id           String     @id @default(uuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  checksum     String     // MD5 or SHA256
+  s3Key        String?
+  cdnUrl       String?
+  type         FileType
+  metadata     Json?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  distributions FileDistribution[]
+
+  @@map("files")
+}
+
+enum FileType {
+  APK
+  CONFIG
+  DOCUMENT
+  OTHER
+}
+
+model FileDistribution {
+  id          String                   @id @default(uuid())
+  status      FileDistributionStatus   @default(PENDING)
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  error       String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  // Relations
+  file     File   @relation(fields: [fileId], references: [id])
+  fileId   String
+  deviceId String // Target device
+
+  @@index([fileId])
+  @@index([status])
+  @@map("file_distributions")
+}
+
+enum FileDistributionStatus {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+// ============== Alerts ==============
+
+model Alert {
+  id          String      @id @default(uuid())
+  type        AlertType
+  severity    AlertSeverity
+  title       String
+  message     String
+  isRead      Boolean     @default(false)
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  // Relations
+  device   Device? @relation(fields: [deviceId], references: [id])
+  deviceId String?
+
+  @@index([deviceId])
+  @@index([createdAt])
+  @@map("alerts")
+}
+
+enum AlertType {
+  DEVICE_OFFLINE
+  LOW_BATTERY
+  LOW_STORAGE
+  HIGH_MEMORY
+  POLICY_VIOLATION
+  COMMAND_FAILED
+  SECURITY_EVENT
+  CUSTOM
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EDM Agent</string>
+    <string name="permission_bind_edm_service">Allows binding to the EDM service for device management operations.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">EDM Service</string>
+    <string name="notification_channel_description">Notifications for EDM service status</string>
+    <string name="notification_title">EDM Agent Running</string>
+    <string name="notification_text">Device management service is active</string>
+
+    <!-- Device Admin -->
+    <string name="device_admin_description">Enterprise Device Management allows your organization to manage this device remotely, including security policies, app installation, and device lock.</string>
+</resources>

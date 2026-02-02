@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Module build directories
+**/build/
+
+# Server
+emd-cnc-server/node_modules/
+emd-cnc-server/dist/
+emd-cnc-server/.env
+emd-cnc-server/.env.local
+emd-cnc-server/.env.*.local

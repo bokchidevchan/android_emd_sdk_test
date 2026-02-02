@@ -21,3 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Android-EMD-SDK-Test"
 include(":app")
+include(":shared")
+include(":agent")
+include(":sdk")

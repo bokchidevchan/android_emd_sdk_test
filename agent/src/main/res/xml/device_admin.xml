@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <!-- Lock the screen -->
+        <force-lock />
+        <!-- Wipe the device's data -->
+        <wipe-data />
+        <!-- Set password rules -->
+        <limit-password />
+        <!-- Monitor login attempts -->
+        <watch-login />
+        <!-- Reset password -->
+        <reset-password />
+        <!-- Set the storage encryption -->
+        <encrypted-storage />
+        <!-- Disable camera -->
+        <disable-camera />
+        <!-- Expire password -->
+        <expire-password />
+        <!-- Disable keyguard features -->
+        <disable-keyguard-features />
+    </uses-policies>
+</device-admin>
